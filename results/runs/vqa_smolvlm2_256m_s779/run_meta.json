@@ -1,0 +1,18 @@
+{
+ "name": "vqa_smolvlm2_256m_s779",
+ "model": "HuggingFaceTB/SmolVLM2-256M-Video-Instruct",
+ "revision": "9cda5c165b28c68a52e9bb542d2b89f0f6963709",
+ "mode": "full",
+ "seed": 779,
+ "lr": 2e-05,
+ "eff_batch": 8,
+ "micro": 2,
+ "accum": 4,
+ "steps": 3000,
+ "short": 1000,
+ "gc": false,
+ "trainable_params": 256484928,
+ "dtypes": [
+  "torch.float32"
+ ]
+}

@@ -55,7 +55,7 @@ sd = load_file(f); params = dict(m.named_parameters())
 assert set(sd) <= set(params); [params[k].data.copy_(v) for k, v in sd.items()]
 ```
 
-**Licence note.** Base model licences are listed in `licenses/MODEL_LICENSES.md`; the fine-tuned weights follow the base model's licence.
+**Licence.** Code and documentation of this repository: Apache-2.0 (`LICENSE`, `NOTICE`). The fine-tuned weights follow the base model's licence (`licenses/MODEL_LICENSES.md`).
 
 ## Run
 

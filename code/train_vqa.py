@@ -94,9 +94,15 @@ def norm(s):
     s = s.strip().lower().split("\n")[0]
     s = re.sub(r"^(the|a|an)\s+", "", s); s = re.sub(r"[.!?,]", "", s).strip()
     return s
+PALI = model.config.model_type == "paligemma"
+HAS_TMPL = bool(getattr(proc, "chat_template", None))
 def prompt_text(q):
     if ENCDEC:
         return q
+    if PALI:
+        return f"answer en {q}"                    # PaliGemma task prefix (processor adds image tokens, BOS, "\n")
+    if not HAS_TMPL:
+        return q + " Answer with one word.\n"
     msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": q + " Answer with one word."}]}]
     return proc.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False, enable_thinking=False)
 def enc(texts, imgs):
@@ -108,6 +114,9 @@ def make_batch(items):
         b = enc([s[1] for s in items], imgs)
         lab = tok([s[2] for s in items], return_tensors="pt", padding=True).input_ids
         lab[lab == tok.pad_token_id] = -100; b["labels"] = lab.to(dev); return b
+    if PALI:   # prefix-LM: answer as `suffix` -> causal over the answer, prompt masked in the labels
+        kw = dict(text=[prompt_text(s[1]) for s in items], images=imgs, suffix=[s[2] for s in items], return_tensors="pt", padding=True)
+        return {k: v.to(dev) for k, v in proc(**kw).items()}
     P = [prompt_text(s[1]) for s in items]
     F = [p + ((" " if p.rstrip().endswith(":") else "") + s[2]) + END for p, s in zip(P, items)]
     b = enc(F, imgs)

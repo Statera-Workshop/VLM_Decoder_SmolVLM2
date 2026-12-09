@@ -34,7 +34,18 @@ def _poly(shape, cx, cy, s, ang):
 class World:
     def __init__(self, seed: int, n_objects: int = 6, size: int = 128, min_gap: float = 0.06):
         self.seed, self.size = seed, size
-        rng = np.random.default_rng(seed)
+        # attempt 0 uses the plain seed (identical to v1 for every seed that places on the first try);
+        # rare seeds whose random layout cannot fit retry with the derived seed [seed, attempt].
+        for attempt in range(50):
+            rng = np.random.default_rng(seed if attempt == 0 else [seed, attempt])
+            if self._place(rng, n_objects, min_gap):
+                break
+        else:
+            raise RuntimeError(f"placement failed seed={seed}")
+        self.attempt = attempt
+        self._render()
+
+    def _place(self, rng, n_objects, min_gap):
         self.objects = []
         combos = [(s, c) for s in SHAPES for c in COLORS]
         picks = rng.choice(len(combos), size=n_objects, replace=False)   # unique (shape,color) -> unambiguous refs
@@ -47,11 +58,11 @@ class World:
                 if ok:
                     break
             else:
-                raise RuntimeError(f"placement failed seed={seed}")
+                return False
             ang = 0.0 if shape == "circle" else float(rng.uniform(0, 2 * math.pi))
             self.objects.append(dict(id=oid, shape=shape, color=color, cx=float(cx), cy=float(cy),
                                      r=float(r), angle=ang))
-        self._render()
+        return True
 
     # ---------- rendering + exact GT from masks ----------
     def _render(self):
